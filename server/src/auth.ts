@@ -54,6 +54,7 @@ function readCookie(header: string | undefined, name: string): string | undefine
  * hashes), and console sessions (password login, httpOnly cookie).
  */
 export class AuthService {
+  private recoveryFailures: number[] = [];
   private loginFailures: number[] = [];
 
   constructor(
@@ -163,6 +164,35 @@ export class AuthService {
       .prepare("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?")
       .run(userId, keepToken ? hashToken(keepToken) : "");
     return true;
+  }
+
+  recoverOwner(key: string | undefined, email: string, password: string): "ok" | "invalid" | "throttled" {
+    const now = Date.now();
+    this.recoveryFailures = this.recoveryFailures.filter(at => now - at < 15 * 60_000);
+    if (this.recoveryFailures.length >= 5) return "throttled";
+    if (!isApiKeyValid(key, this.rootApiKey)) {
+      this.recoveryFailures.push(now);
+      return "invalid";
+    }
+    // Multi-user installations must identify the owner explicitly. Never guess by email or age.
+    const users = this.listUsers();
+    const owner = process.env.OPENLINE_OWNER_ID
+      ? users.find(user => user.id === process.env.OPENLINE_OWNER_ID)
+      : users.length === 1 ? users[0] : undefined;
+    if (!owner || owner.email.toLowerCase() !== email.trim().toLowerCase()) {
+      this.recoveryFailures.push(now);
+      return "invalid";
+    }
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      this.db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hashPassword(password), owner.id);
+      this.db.prepare("DELETE FROM sessions WHERE user_id = ?").run(owner.id);
+      this.db.exec("COMMIT");
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+    return "ok";
   }
 
   /** Returns a new session token, or why not. */
