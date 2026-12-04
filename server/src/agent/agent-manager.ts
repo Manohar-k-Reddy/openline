@@ -155,14 +155,14 @@ export class AgentManager {
   private saveMessage(message: AgentMessage): void {
     console.log(`message for ${this.settings.ownerName}:`, JSON.stringify(message));
     this.options.db
-      .prepare("INSERT OR REPLACE INTO messages (call_id, body, taken_at) VALUES (?, ?, ?)")
+      .prepare("INSERT INTO messages (call_id, body, taken_at) VALUES (?, ?, ?) ON CONFLICT (call_id) DO UPDATE SET body = excluded.body, taken_at = excluded.taken_at")
       .run(message.callId, JSON.stringify(message), message.takenAt);
   }
 
   private saveTranscript(callId: string, lines: TranscriptLine[]): void {
     if (!lines.length) return;
     this.options.db
-      .prepare("INSERT OR REPLACE INTO transcripts (call_id, lines, updated_at) VALUES (?, ?, ?)")
+      .prepare("INSERT INTO transcripts (call_id, lines, updated_at) VALUES (?, ?, ?) ON CONFLICT (call_id) DO UPDATE SET lines = excluded.lines, updated_at = excluded.updated_at")
       .run(callId, JSON.stringify(lines), new Date().toISOString());
   }
 

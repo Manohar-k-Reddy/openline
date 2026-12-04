@@ -26,6 +26,7 @@ export interface GatewayServerOptions {
   docsUrl?: string;
   /** Directory of the SQLite database. Without it everything is kept in memory (tests). */
   dataDir?: string;
+  database?: Database;
 }
 
 export interface GatewayServer {
@@ -42,7 +43,7 @@ export interface GatewayServer {
 }
 
 export function createGatewayServer(options: GatewayServerOptions): GatewayServer {
-  const db = openDatabase(options.dataDir);
+  const db = options.database ?? openDatabase(options.dataDir);
   const settings = new SettingsStore(db);
   const config = new ConfigStore(settings, {
     geminiApiKey: options.geminiApiKey,

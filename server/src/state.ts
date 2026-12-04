@@ -219,8 +219,8 @@ export class StateStore {
   recordEvent(deviceId: string, event: DeviceEvent): boolean {
     const result = this.db
       .prepare(
-        `INSERT OR IGNORE INTO call_events (call_id, device_id, event_id, event, payload, occurred_at, received_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO call_events (call_id, device_id, event_id, event, payload, occurred_at, received_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (device_id, event_id) DO NOTHING`,
       )
       .run(
         event.callId,

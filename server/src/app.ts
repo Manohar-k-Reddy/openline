@@ -128,6 +128,16 @@ export function createApp(deps: AppDependencies) {
     return signIn(request, response, parsed.data.email, parsed.data.password);
   });
 
+  app.post("/v1/auth/recover-owner", (request, response) => {
+    const parsed = createUserSchema.safeParse(request.body);
+    if (!parsed.success) return response.status(400).json(errorBody("INVALID_REQUEST", "invalid email or password format"));
+    const result = deps.auth.recoverOwner(request.header("x-api-key"), parsed.data.email, parsed.data.password);
+    response.set("Cache-Control", "no-store");
+    if (result === "throttled") return response.set("Retry-After", "900").status(429).end();
+    if (result === "invalid") return response.status(403).json(errorBody("RECOVERY_DENIED", "recovery denied"));
+    return response.status(204).end();
+  });
+
   app.post("/v1/auth/login", (request, response) => {
     const parsed = loginSchema.safeParse(request.body);
     if (!parsed.success) return validationError(response, parsed.error.issues);
