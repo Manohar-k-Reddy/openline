@@ -2,7 +2,16 @@ import { existsSync, mkdirSync, readFileSync, renameSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-export type Database = DatabaseSync;
+type Param = string | number | null;
+export interface Database {
+  prepare(sql: string): {
+    get(...values: Param[]): unknown;
+    all(...values: Param[]): unknown[];
+    run(...values: Param[]): { changes: number | bigint };
+  };
+  exec(sql: string): void;
+  close(): void;
+}
 
 /**
  * Everything the gateway keeps lives in one SQLite file (`<dataDir>/gateway.db`): phones, calls and

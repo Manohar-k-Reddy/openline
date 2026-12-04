@@ -1,5 +1,7 @@
 import { createGatewayServer } from "./server.js";
 
+import { postgresDatabase } from "./postgres.js";
+
 const apiKey = process.env.HTTP_GATEWAY_API_KEY;
 if (!apiKey) {
   console.error("HTTP_GATEWAY_API_KEY is required");
@@ -10,6 +12,7 @@ const port = parsePort(process.env.PORT ?? "8787");
 const host = process.env.HOST ?? "0.0.0.0";
 const gateway = createGatewayServer({
   apiKey,
+  database: process.env.OPENLINE_DATABASE_URL ? postgresDatabase() : undefined,
   webhookSecret: process.env.WEBHOOK_SECRET,
   defaultWebhookUrl: process.env.WEBHOOK_URL,
   geminiApiKey: process.env.GEMINI_API_KEY,
